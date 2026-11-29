@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/ghepting/bluetooth.koplugin/compare/v0.1.1...v0.2.0) (2026-11-29)
+
+
+### Features
+
+* Kobo Remote turns pages out of the box ([#6](https://github.com/ghepting/bluetooth.koplugin/issues/6)) ([bf1eddb](https://github.com/ghepting/bluetooth.koplugin/commit/bf1eddbb6f3dc829348d967549d9d910c618e0ff))
+
 ## [0.1.1](https://github.com/ghepting/bluetooth.koplugin/compare/v0.1.0...v0.1.1) (2026-11-29)
 
 
