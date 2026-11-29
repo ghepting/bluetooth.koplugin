@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/ghepting/bluetooth.koplugin/compare/v0.2.0...v0.2.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* reopen a remote's input when it reconnects ([#8](https://github.com/ghepting/bluetooth.koplugin/issues/8)) ([c39712a](https://github.com/ghepting/bluetooth.koplugin/commit/c39712a53ee387aecd9c625e734ec350e4296f3d))
+
 ## [0.2.0](https://github.com/ghepting/bluetooth.koplugin/compare/v0.1.1...v0.2.0) (2026-11-29)
 
 
