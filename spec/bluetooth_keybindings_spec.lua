@@ -1195,4 +1195,61 @@ describe("BluetoothKeyBindings", function()
             assert.are.equal(0, #scheduled)
         end)
     end)
+
+    describe("default bindings", function()
+        local MAC = "E4:17:D8:6C:21:0A"
+
+        local function withName(name)
+            instance.readInputDeviceName = function()
+                return name
+            end
+        end
+
+        it("gives a new Kobo Remote page turns", function()
+            withName("Kobo Remote")
+
+            assert.is_true(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+
+            local bindings = mock_settings.bluetooth_key_bindings[MAC]
+            assert.is_truthy(bindings.KEY_108:match(":next_page$"))
+            assert.is_truthy(bindings.KEY_103:match(":prev_page$"))
+            assert.are.equal("GotoViewRel", instance:getActionById(bindings.KEY_108).event)
+        end)
+
+        it("leaves a remote's own bindings alone", function()
+            withName("Kobo Remote")
+            instance.device_bindings[MAC] = { KEY_103 = "custom" }
+
+            assert.is_false(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+            assert.are.same({ KEY_103 = "custom" }, instance.device_bindings[MAC])
+        end)
+
+        it("does nothing for a device without a profile", function()
+            withName("8BitDo Micro gamepad")
+
+            assert.is_false(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+            assert.is_nil(instance.device_bindings[MAC])
+        end)
+
+        it("reads the name the kernel reports", function()
+            local original_open = io.open
+            local opened
+            io.open = function(path)
+                opened = path
+                return {
+                    read = function()
+                        return "Kobo Remote"
+                    end,
+                    close = function() end,
+                }
+            end
+
+            local name = instance:readInputDeviceName("/dev/input/event7")
+
+            io.open = original_open
+            assert.are.equal("/sys/class/input/event7/device/name", opened)
+            assert.are.equal("Kobo Remote", name)
+        end)
+    end)
 end)
+

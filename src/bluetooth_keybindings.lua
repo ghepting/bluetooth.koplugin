@@ -159,6 +159,7 @@ function BluetoothKeyBindings:setup(save_callback, input_device_handler)
 
         self.input_device_handler:registerDeviceOpenCallback(function(device_address, device_path)
             self:setDevicePathMapping(device_path, device_address)
+            self:applyDefaultBindings(device_address, device_path)
         end)
 
         self.input_device_handler:registerDeviceCloseCallback(function(device_address, device_path)
@@ -218,6 +219,91 @@ function BluetoothKeyBindings:stopPolling()
         self.poll_task = nil
         logger.dbg("BluetoothKeyBindings: Stopped Bluetooth input polling")
     end
+end
+
+---
+--- Bindings a known remote gets the first time it connects, so it turns pages without
+--- any setup. Keyed by the name the remote reports to the kernel; key names are
+--- "KEY_<linux key code>"; values are action ids from available_actions.
+BluetoothKeyBindings.DEFAULT_PROFILES = {
+    ["Kobo Remote"] = {
+        KEY_103 = "prev_page", -- KEY_UP: the back button
+        KEY_108 = "next_page", -- KEY_DOWN: the forward button
+    },
+}
+
+--- Where the kernel publishes an input device's name.
+BluetoothKeyBindings.INPUT_CLASS_DIR = "/sys/class/input"
+
+---
+--- Reads the name an input device reports, such as "Kobo Remote".
+--- @param device_path string Path to the input device (e.g., "/dev/input/event4")
+--- @return string|nil
+function BluetoothKeyBindings:readInputDeviceName(device_path)
+    local event = device_path and device_path:match("(event%d+)$")
+    if not event then
+        return nil
+    end
+
+    local file = io.open(BluetoothKeyBindings.INPUT_CLASS_DIR .. "/" .. event .. "/device/name", "r")
+    if not file then
+        return nil
+    end
+
+    local name = file:read("*l")
+    file:close()
+
+    return name
+end
+
+---
+--- Finds the "category:action_id" key for a bare action id.
+--- @param action_id string e.g. "next_page"
+--- @return string|nil
+function BluetoothKeyBindings:_prefixedActionId(action_id)
+    if not self.action_lookup_map then
+        self.action_lookup_map = self:_buildActionLookupMap()
+    end
+
+    for prefixed_id in pairs(self.action_lookup_map) do
+        if prefixed_id:sub(-(#action_id + 1)) == ":" .. action_id then
+            return prefixed_id
+        end
+    end
+
+    return nil
+end
+
+---
+--- Gives a known remote its default bindings when it has none yet. Bindings the user has
+--- made are never touched; clearing them all brings the defaults back on the next connect.
+--- @param device_mac string Bluetooth address of the device
+--- @param device_path string Path to its input device
+--- @return boolean True if defaults were applied
+function BluetoothKeyBindings:applyDefaultBindings(device_mac, device_path)
+    if not device_mac or self.device_bindings[device_mac] then
+        return false
+    end
+
+    local name = self:readInputDeviceName(device_path)
+    local profile = name and BluetoothKeyBindings.DEFAULT_PROFILES[name]
+    if not profile then
+        return false
+    end
+
+    local bindings = {}
+    for key_name, action_id in pairs(profile) do
+        local prefixed_id = self:_prefixedActionId(action_id)
+        if prefixed_id then
+            bindings[key_name] = prefixed_id
+        end
+    end
+
+    self.device_bindings[device_mac] = bindings
+    self:saveBindings()
+    logger.info("BluetoothKeyBindings: Applied default bindings for", name, device_mac)
+
+    return true
 end
 
 ---
