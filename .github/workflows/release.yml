@@ -1,0 +1,41 @@
+name: Release
+
+# Keeps a "release vX.Y.Z" pull request up to date from the conventional commits on main.
+# Merging it tags the release, publishes it on GitHub and attaches bluetooth.koplugin.zip.
+# The checks run first and must pass.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release-please:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          # A personal token, so the release PR's own checks run without approval.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      - uses: actions/checkout@v7
+        if: ${{ steps.release.outputs.release_created }}
+
+      # The zip holds one folder named bluetooth.koplugin: KOReader loads plugins by folder name.
+      - name: Build and attach the plugin zip
+        if: ${{ steps.release.outputs.release_created }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          mkdir bluetooth.koplugin
+          cp -r _meta.lua main.lua src LICENSE bluetooth.koplugin/
+          zip -r bluetooth.koplugin.zip bluetooth.koplugin
+          gh release upload "$TAG" bluetooth.koplugin.zip

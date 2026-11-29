@@ -1,0 +1,4 @@
+.lua
+.luarocks
+.tmp
+luacov.*.out

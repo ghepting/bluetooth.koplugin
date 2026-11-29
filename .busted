@@ -1,0 +1,11 @@
+return {
+  default = {
+    verbose = true,
+    -- output = "gtest",
+    pattern = "_spec",
+    helper = "spec/helper.lua",
+    coverage = false,
+    ROOT = {"spec/"},
+    lua = "luajit"
+  }
+}
