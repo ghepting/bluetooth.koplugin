@@ -234,3 +234,62 @@ describe("DbusAdapter factory", function()
         end)
     end)
 end)
+
+describe("DbusAdapter device path check", function()
+    local Device
+    local DbusAdapter
+
+    before_each(function()
+        resetAllMocks()
+        package.loaded["src/lib/bluetooth/dbus_adapter"] = nil
+        package.loaded["src/lib/bluetooth/adapters/mtk_adapter"] = nil
+        Device = require("device")
+        Device._isMTK = true
+        setMockPopenOutput("variant boolean true")
+        setMockExecuteResult(0)
+        DbusAdapter = require("src/lib/bluetooth/dbus_adapter")
+        clearExecutedCommands()
+    end)
+
+    it("accepts the path BlueZ gives a device", function()
+        assert.is_true(DbusAdapter.isValidDevicePath("/org/bluez/hci0/dev_E4_17_D8_6C_21_0A"))
+        assert.is_true(DbusAdapter.isValidDevicePath("/org/bluez/hci0/dev_e4_17_d8_6c_21_0a"))
+    end)
+
+    it("rejects anything else", function()
+        for _, path in ipairs({
+            "/org/bluez/hci0/dev_AA; reboot",
+            "/org/bluez/hci0/dev_AA_BB $(reboot)",
+            "/org/bluez/hci0/dev_AA\nreboot",
+            "/org/bluez/hci1/dev_AA_BB",
+            "/org/bluez/hci0",
+            "",
+            42,
+        }) do
+            assert.is_false(DbusAdapter.isValidDevicePath(path), tostring(path))
+        end
+    end)
+
+    it("runs no command for a bad path", function()
+        local bad = "/org/bluez/hci0/dev_AA; touch /tmp/pwned"
+        assert.is_false(DbusAdapter.connectDevice(bad))
+        assert.is_false(DbusAdapter.connectDeviceInBackground(bad))
+        assert.is_false(DbusAdapter.disconnectDevice(bad))
+        assert.is_false(DbusAdapter.removeDevice(bad))
+        assert.is_false(DbusAdapter.setDeviceTrusted(bad, true))
+        for _, cmd in ipairs(getExecutedCommands()) do
+            assert.is_nil(cmd:find("pwned", 1, true), cmd)
+        end
+    end)
+
+    it("still connects a good path", function()
+        assert.is_true(DbusAdapter.connectDevice("/org/bluez/hci0/dev_E4_17_D8_6C_21_0A"))
+        local found = false
+        for _, cmd in ipairs(getExecutedCommands()) do
+            if cmd:find("dev_E4_17_D8_6C_21_0A org.bluez.Device1.Connect", 1, true) then
+                found = true
+            end
+        end
+        assert.is_true(found)
+    end)
+end)

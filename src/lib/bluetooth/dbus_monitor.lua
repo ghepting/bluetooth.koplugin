@@ -703,10 +703,14 @@ function DbusMonitor:_extractProperties(signal_text)
         elseif line:match("^%s*%]") then
             in_array = false
         elseif in_array then
-            local key = line:match('string%s+"([^"]+)"')
+            -- Keys are on their own "string" line; a "variant string" line is a value, such as a
+            -- device's advertised name, and must never be read as a key.
+            local key = not line:match("^%s*variant") and line:match('^%s*string%s+"([^"]+)"')
 
             if key then
-                local value_line = signal_text:match(key .. '"\n%s*variant%s+([^\n]+)')
+                -- Escaped: the key comes off the bus and is used inside a pattern here.
+                local escaped_key = key:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+                local value_line = signal_text:match(escaped_key .. '"\n%s*variant%s+([^\n]+)')
 
                 if value_line then
                     local value_type, value = value_line:match("(%w+)%s+(.+)")

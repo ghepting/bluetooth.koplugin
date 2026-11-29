@@ -10,6 +10,19 @@ local DbusAdapter = {}
 local adapter_instance = nil
 
 ---
+--- Whether a device path is safe to put in a shell command: exactly the shape BlueZ
+--- gives a device under hci0. Paths reach the adapters' os.execute calls unquoted.
+--- @param device_path any
+--- @return boolean
+function DbusAdapter.isValidDevicePath(device_path)
+    return type(device_path) == "string" and device_path:match("^/org/bluez/hci0/dev_[%x_]+$") ~= nil
+end
+
+local function rejectPath(operation, device_path)
+    logger.warn("DbusAdapter: refusing", operation, "for invalid device path:", tostring(device_path))
+end
+
+---
 --- Gets the singleton adapter instance for the current device.
 --- Performs device detection on first call and caches the result.
 --- @return table|nil Adapter instance implementing DbusAdapterInterface, or nil if unsupported
@@ -133,6 +146,12 @@ end
 --- @param device_path string D-Bus object path of the device
 --- @return boolean True if connection succeeded, false otherwise.
 function DbusAdapter.connectDevice(device_path)
+    if not DbusAdapter.isValidDevicePath(device_path) then
+        rejectPath("connectDevice", device_path)
+
+        return false
+    end
+
     local adapter = getAdapter()
 
     if not adapter then
@@ -151,6 +170,12 @@ end
 --- @param device_path string D-Bus object path of the device
 --- @return boolean True if subprocess was started, false otherwise
 function DbusAdapter.connectDeviceInBackground(device_path)
+    if not DbusAdapter.isValidDevicePath(device_path) then
+        rejectPath("connectDeviceInBackground", device_path)
+
+        return false
+    end
+
     local adapter = getAdapter()
 
     if not adapter then
@@ -165,6 +190,12 @@ end
 --- @param device_path string D-Bus object path of the device
 --- @return boolean True if disconnection succeeded, false otherwise.
 function DbusAdapter.disconnectDevice(device_path)
+    if not DbusAdapter.isValidDevicePath(device_path) then
+        rejectPath("disconnectDevice", device_path)
+
+        return false
+    end
+
     local adapter = getAdapter()
 
     if not adapter then
@@ -179,6 +210,12 @@ end
 --- @param device_path string D-Bus object path of the device
 --- @return boolean True if removal succeeded, false otherwise.
 function DbusAdapter.removeDevice(device_path)
+    if not DbusAdapter.isValidDevicePath(device_path) then
+        rejectPath("removeDevice", device_path)
+
+        return false
+    end
+
     local adapter = getAdapter()
 
     if not adapter then
@@ -194,6 +231,12 @@ end
 --- @param trusted boolean True to trust the device, false to untrust
 --- @return boolean True if the operation succeeded, false otherwise.
 function DbusAdapter.setDeviceTrusted(device_path, trusted)
+    if not DbusAdapter.isValidDevicePath(device_path) then
+        rejectPath("setDeviceTrusted", device_path)
+
+        return false
+    end
+
     local adapter = getAdapter()
 
     if not adapter then

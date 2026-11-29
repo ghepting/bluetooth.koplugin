@@ -693,6 +693,44 @@ describe("DbusMonitor", function()
     end)
 
     describe("_extractProperties", function()
+        it("reads a device name that is a broken pattern without failing", function()
+            local monitor = DbusMonitor:new()
+            local signal = [[
+array [
+    dict entry(
+        string "Name"
+        variant             string "N(ame"
+    )
+    dict entry(
+        string "Connected"
+        variant             boolean true
+    )
+]
+]]
+
+            local properties = monitor:_extractProperties(signal)
+
+            assert.equals("N(ame", properties.Name)
+            assert.is_true(properties.Connected)
+        end)
+
+        it("never reads a value as a key", function()
+            local monitor = DbusMonitor:new()
+            local signal = [[
+array [
+    dict entry(
+        string "Name"
+        variant             string "Connected"
+    )
+]
+]]
+
+            local properties = monitor:_extractProperties(signal)
+
+            assert.equals("Connected", properties.Name)
+            assert.is_nil(properties.Connected)
+        end)
+
         it("should extract boolean property", function()
             local monitor = DbusMonitor:new()
             local signal = [[
