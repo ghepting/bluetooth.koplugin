@@ -2957,6 +2957,50 @@ object path "/org/bluez/hci0/dev_00_11_22_33_44_55"
             end)
         end)
 
+        describe("reconnect while auto-detection is off", function()
+            local function setup()
+                setMockPopenOutput("variant boolean true")
+                local instance = KoboBluetooth.create()
+                instance:initWithPlugin(mock_plugin)
+                instance.device_manager.getDeviceByAddress = function()
+                    return { address = "00:11:22:33:44:55", name = "Kobo Remote", connected = true }
+                end
+                instance.isAutoDetectionActive = function()
+                    return false
+                end
+                instance._hasOpenInputReader = function()
+                    return false
+                end
+                local opened = 0
+                instance.input_handler.openIsolatedInputDevice = function()
+                    opened = opened + 1
+                    return true
+                end
+                instance:_startBluetoothProcesses()
+                local callback = instance.dbus_monitor.property_callbacks["kobobluetooth:on_disconnect"].callback
+                return instance, callback, function()
+                    return opened
+                end
+            end
+
+            it("reopens the input of a paired remote that reconnects", function()
+                local _, callback, opened = setup()
+
+                callback("00:11:22:33:44:55", { Connected = false })
+                callback("00:11:22:33:44:55", { Connected = true })
+
+                assert.are.equal(1, opened())
+            end)
+
+            it("ignores signals without a Connected change", function()
+                local _, callback, opened = setup()
+
+                callback("00:11:22:33:44:55", { RSSI = -50 })
+
+                assert.are.equal(0, opened())
+            end)
+        end)
+
         describe("registerBluetoothActionsWithDispatcher", function()
             it("should register all Bluetooth actions with dispatcher", function()
                 local Dispatcher = require("dispatcher")

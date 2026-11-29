@@ -507,12 +507,18 @@ function KoboBluetooth:_startBluetoothProcesses()
         self.device_manager:updateDeviceProperties(device_address, properties)
     end, PRIORITY_CACHE_SYNC)
 
-    -- Register disconnect handler to handle disconnect events
-    -- when auto-detect is not active as when it is
-    -- it will handle disconnect events
+    -- Connection changes while auto-detection is off (it handles them itself when on).
+    -- A remote that drops and reconnects, as the Kobo Remote does to save power, has its
+    -- input reader closed on the drop, so it is reopened when the device comes back.
     self.dbus_monitor:registerCallback("kobobluetooth:on_disconnect", function(device_address, properties)
-        if properties.Connected ~= nil and properties.Connected == false and not self:isAutoDetectionActive() then
+        if properties.Connected == nil or self:isAutoDetectionActive() then
+            return
+        end
+
+        if properties.Connected == false then
             self:_handleDisconnection(device_address)
+        else
+            self:_handleConnection(device_address)
         end
     end, PRIORITY_USER_ACTIONS)
 
