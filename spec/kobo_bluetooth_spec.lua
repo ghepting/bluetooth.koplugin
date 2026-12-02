@@ -163,6 +163,33 @@ describe("KoboBluetooth", function()
                 assert.are.equal(4, #menu_items.bluetooth.sub_item_table)
             end)
 
+            it("redraws the open menu once Bluetooth has turned on", function()
+                Device._isMTK = true
+                local instance = KoboBluetooth.create()
+                local menu_items = {}
+                instance:addToMainMenu(menu_items)
+
+                local finish_enable
+                instance.isBluetoothEnabled = function()
+                    return false
+                end
+                instance.turnBluetoothOn = function(_, _, on_complete)
+                    finish_enable = on_complete
+                end
+                local redraws = 0
+                local touchmenu = {
+                    updateItems = function()
+                        redraws = redraws + 1
+                    end,
+                }
+
+                menu_items.bluetooth.sub_item_table[1].callback(touchmenu)
+                assert.are.equal(0, redraws)
+
+                finish_enable()
+                assert.are.equal(1, redraws)
+            end)
+
             it("should have Settings submenu with Auto-detection and Auto-connect options", function()
                 Device._isMTK = true
                 local instance = KoboBluetooth.create()
@@ -2998,6 +3025,61 @@ object path "/org/bluez/hci0/dev_00_11_22_33_44_55"
                 callback("00:11:22:33:44:55", { RSSI = -50 })
 
                 assert.are.equal(0, opened())
+            end)
+        end)
+
+        describe("open Paired devices list", function()
+            local function setup()
+                setMockPopenOutput("variant boolean true")
+                local instance = KoboBluetooth.create()
+                instance:initWithPlugin(mock_plugin)
+                local refreshed = 0
+                instance.refreshPairedDevicesMenu = function()
+                    refreshed = refreshed + 1
+                end
+                instance:_startBluetoothProcesses()
+                local sync = instance.dbus_monitor.property_callbacks["kobobluetooth:device_manager_sync"].callback
+                return instance, sync, function()
+                    return refreshed
+                end
+            end
+
+            it("refreshes when a remote connects or drops on its own", function()
+                local instance, sync, refreshed = setup()
+                instance.paired_devices_menu = {}
+
+                sync("00:11:22:33:44:55", { Connected = true })
+                sync("00:11:22:33:44:55", { Connected = false })
+
+                assert.are.equal(2, refreshed())
+            end)
+
+            it("is left alone for other property changes or when closed", function()
+                local instance, sync, refreshed = setup()
+
+                instance.paired_devices_menu = {}
+                sync("00:11:22:33:44:55", { RSSI = -50 })
+                instance.paired_devices_menu = nil
+                sync("00:11:22:33:44:55", { Connected = true })
+
+                assert.are.equal(0, refreshed())
+            end)
+
+            it("is forgotten once closed", function()
+                local instance = KoboBluetooth.create()
+                instance:initWithPlugin(mock_plugin)
+                instance.isBluetoothEnabled = function()
+                    return true
+                end
+                instance._getPairedDevices = function()
+                    return { { address = "00:11:22:33:44:55", name = "Kobo Remote", connected = true } }
+                end
+
+                instance:showPairedDevices()
+                assert.is_not_nil(instance.paired_devices_menu)
+
+                instance.paired_devices_menu:onCloseWidget()
+                assert.is_nil(instance.paired_devices_menu)
             end)
         end)
 

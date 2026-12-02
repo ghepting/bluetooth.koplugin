@@ -225,6 +225,8 @@ end
 --- Bindings a known remote gets the first time it connects, so it turns pages without
 --- any setup. Keyed by the name the remote reports to the kernel; key names are
 --- "KEY_<linux key code>"; values are action ids from available_actions.
+--- Profiles in the plugin's settings (device_profiles, same shape) come first, so a
+--- remote can be added or remapped without a new release.
 BluetoothKeyBindings.DEFAULT_PROFILES = {
     ["Kobo Remote"] = {
         KEY_103 = "prev_page", -- KEY_UP: the back button
@@ -275,28 +277,56 @@ function BluetoothKeyBindings:_prefixedActionId(action_id)
 end
 
 ---
+--- The profile for a remote's name: from settings first, then the built-in ones.
+--- @param name string|nil Name the remote reports to the kernel
+--- @return table|nil
+function BluetoothKeyBindings:_profileFor(name)
+    if not name then
+        return nil
+    end
+
+    local profiles = self.settings and self.settings.device_profiles
+    if type(profiles) == "table" and type(profiles[name]) == "table" then
+        return profiles[name]
+    end
+
+    return BluetoothKeyBindings.DEFAULT_PROFILES[name]
+end
+
+---
 --- Gives a known remote its default bindings when it has none yet. Bindings the user has
 --- made are never touched; clearing them all brings the defaults back on the next connect.
 --- @param device_mac string Bluetooth address of the device
 --- @param device_path string Path to its input device
 --- @return boolean True if defaults were applied
 function BluetoothKeyBindings:applyDefaultBindings(device_mac, device_path)
-    if not device_mac or self.device_bindings[device_mac] then
+    if not device_mac then
         return false
     end
 
     local name = self:readInputDeviceName(device_path)
-    local profile = name and BluetoothKeyBindings.DEFAULT_PROFILES[name]
+    logger.info("BluetoothKeyBindings: Input device", device_mac, "is named", name)
+    if self.device_bindings[device_mac] then
+        return false
+    end
+
+    local profile = self:_profileFor(name)
     if not profile then
         return false
     end
 
     local bindings = {}
     for key_name, action_id in pairs(profile) do
-        local prefixed_id = self:_prefixedActionId(action_id)
+        local prefixed_id = type(key_name) == "string"
+            and key_name:match("^KEY_%d+$")
+            and type(action_id) == "string"
+            and self:_prefixedActionId(action_id)
         if prefixed_id then
             bindings[key_name] = prefixed_id
         end
+    end
+    if next(bindings) == nil then
+        return false
     end
 
     self.device_bindings[device_mac] = bindings

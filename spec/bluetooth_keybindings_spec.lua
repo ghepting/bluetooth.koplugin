@@ -1231,6 +1231,61 @@ describe("BluetoothKeyBindings", function()
             assert.is_nil(instance.device_bindings[MAC])
         end)
 
+        it("takes a profile from settings for a remote it does not know", function()
+            withName("Stouchi Ring")
+            mock_settings.device_profiles = {
+                ["Stouchi Ring"] = { KEY_104 = "prev_page", KEY_109 = "next_page" },
+            }
+
+            assert.is_true(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+
+            local bindings = mock_settings.bluetooth_key_bindings[MAC]
+            assert.is_truthy(bindings.KEY_109:match(":next_page$"))
+            assert.is_truthy(bindings.KEY_104:match(":prev_page$"))
+        end)
+
+        it("prefers the settings profile over the built-in one", function()
+            withName("Kobo Remote")
+            mock_settings.device_profiles = { ["Kobo Remote"] = { KEY_108 = "prev_page" } }
+
+            assert.is_true(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+
+            local bindings = mock_settings.bluetooth_key_bindings[MAC]
+            assert.is_truthy(bindings.KEY_108:match(":prev_page$"))
+            assert.is_nil(bindings.KEY_103)
+        end)
+
+        it("skips entries that are not a key code and a known action", function()
+            withName("Odd Remote")
+            mock_settings.device_profiles = {
+                ["Odd Remote"] = { KEY_104 = "prev_page", UP = "next_page", KEY_105 = "no_such_action", KEY_106 = 7 },
+            }
+
+            assert.is_true(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+
+            local bindings = mock_settings.bluetooth_key_bindings[MAC]
+            assert.is_truthy(bindings.KEY_104:match(":prev_page$"))
+            assert.is_nil(bindings.UP)
+            assert.is_nil(bindings.KEY_105)
+            assert.is_nil(bindings.KEY_106)
+        end)
+
+        it("binds nothing when no entry of a profile is usable", function()
+            withName("Odd Remote")
+            mock_settings.device_profiles = { ["Odd Remote"] = { UP = "next_page" } }
+
+            assert.is_false(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+            assert.is_nil(instance.device_bindings[MAC])
+        end)
+
+        it("ignores device_profiles that is not a table", function()
+            withName("Kobo Remote")
+            mock_settings.device_profiles = "oops"
+
+            assert.is_true(instance:applyDefaultBindings(MAC, "/dev/input/event4"))
+            assert.is_truthy(mock_settings.bluetooth_key_bindings[MAC].KEY_108:match(":next_page$"))
+        end)
+
         it("reads the name the kernel reports", function()
             local original_open = io.open
             local opened

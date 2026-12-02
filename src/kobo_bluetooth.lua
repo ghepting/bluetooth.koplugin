@@ -505,6 +505,11 @@ function KoboBluetooth:_startBluetoothProcesses()
 
     self.dbus_monitor:registerCallback("kobobluetooth:device_manager_sync", function(device_address, properties)
         self.device_manager:updateDeviceProperties(device_address, properties)
+
+        -- Keep an open Paired devices list in step with remotes connecting on their own.
+        if properties.Connected ~= nil and self.paired_devices_menu then
+            self:refreshPairedDevicesMenu(self.paired_devices_menu)
+        end
     end, PRIORITY_CACHE_SYNC)
 
     -- Connection changes while auto-detection is off (it handles them itself when on).
@@ -1450,6 +1455,19 @@ function KoboBluetooth:showPairedDevices()
     end, function(menu_widget)
         self:refreshPairedDevicesMenu(menu_widget)
     end)
+
+    local menu = self.paired_devices_menu
+    if menu then
+        local close_widget = menu.onCloseWidget
+        menu.onCloseWidget = function(...)
+            if self.paired_devices_menu == menu then
+                self.paired_devices_menu = nil
+            end
+            if close_widget then
+                return close_widget(...)
+            end
+        end
+    end
 end
 
 function KoboBluetooth:onCloseWidget()
@@ -2003,11 +2021,16 @@ function KoboBluetooth:addToMainMenu(menu_items)
                 checked_func = function()
                     return self:isBluetoothEnabled()
                 end,
-                callback = function()
+                callback = function(touchmenu_instance)
                     if self:isBluetoothEnabled() then
                         self:turnBluetoothOff()
                     else
-                        self:turnBluetoothOn()
+                        -- Turning on is async; redraw the open menu once it is on.
+                        self:turnBluetoothOn(false, function()
+                            if touchmenu_instance then
+                                touchmenu_instance:updateItems()
+                            end
+                        end)
                     end
                 end,
             },

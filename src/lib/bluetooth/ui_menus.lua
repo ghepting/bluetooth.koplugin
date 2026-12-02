@@ -157,6 +157,7 @@ function UiMenus.showPairedDevices(paired_devices, on_device_select, on_device_h
 
     local menu_widget = Menu:new({
         title = _("Paired Devices"),
+        subtitle = _("Tap a device for options. Hold it to set up its buttons."),
         item_table = menu_items,
         covers_fullscreen = true,
         is_borderless = true,

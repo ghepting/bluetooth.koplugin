@@ -22,8 +22,24 @@ Settings → Network → Bluetooth:
 
 1. Turn Bluetooth on. Remotes already paired in Nickel show under **Paired devices**; otherwise
    use **Scan for devices**.
-2. Connect the remote, open it from **Paired devices** and choose **Configure key bindings**.
+2. Connect the remote, then in **Paired devices** tap it and choose **Configure key bindings**
+   (or hold it to go straight there).
 3. Pick an action such as Next page, choose **Register button** and press the button on the remote.
+
+A Kobo Remote turns pages without step 2. To give other remotes starting buttons, set
+`device_profiles` under `bluetooth_plugin` in `settings.reader.lua`. Key it by the remote's
+input name, which the log prints as "Input device … is named …" when it connects:
+
+```lua
+["device_profiles"] = {
+    ["Stouchi Page Turner"] = {
+        ["KEY_103"] = "next_page",
+        ["KEY_108"] = "prev_page",
+    },
+},
+```
+
+A profile only applies to a remote with no buttons set yet, so mappings made in the menu stay.
 
 **Enable on startup** and **Auto-resume after sleep** keep the remote working without a trip
 to the menu. The details of every setting are in [docs/settings](docs/settings/bluetooth-settings/index.md).
