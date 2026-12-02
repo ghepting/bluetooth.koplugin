@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/ghepting/bluetooth.koplugin/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* check for updates and a changelog, from the Bluetooth menu ([#12](https://github.com/ghepting/bluetooth.koplugin/issues/12)) ([4b28d85](https://github.com/ghepting/bluetooth.koplugin/commit/4b28d85d896f036a9f3b2738319b7930f029f73d))
+
+
+### Bug Fixes
+
+* name the version reader currentVersion, so KOReader's version field can't hide it ([#14](https://github.com/ghepting/bluetooth.koplugin/issues/14)) ([92bb87f](https://github.com/ghepting/bluetooth.koplugin/commit/92bb87f93e2f96368e03bbef24d000837b0bd913))
+
 ## [0.3.0](https://github.com/ghepting/bluetooth.koplugin/compare/v0.2.1...v0.3.0) (2026-12-02)
 
 
