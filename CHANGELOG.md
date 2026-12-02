@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/ghepting/bluetooth.koplugin/compare/v0.4.0...v0.5.0) (2026-12-02)
+
+
+### Features
+
+* Enable debugging, with the radio's power steps and state in the log ([#1](https://github.com/ghepting/bluetooth.koplugin/issues/1)) ([7b346b8](https://github.com/ghepting/bluetooth.koplugin/commit/7b346b885b437b25a886494725fbfed757a7f7ff))
+
 ## [0.4.0](https://github.com/ghepting/bluetooth.koplugin/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
