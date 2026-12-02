@@ -86,7 +86,7 @@ function BluetoothPlugin:addToMainMenu(menu_items)
     table.insert(items, {
         text = _("Check for updates"),
         callback = function()
-            self:checkForUpdates(self:version())
+            self:checkForUpdates(self:currentVersion())
         end,
     })
     table.insert(items, {
@@ -97,8 +97,9 @@ function BluetoothPlugin:addToMainMenu(menu_items)
     })
 end
 
--- The version in this copy's _meta.lua, or "?".
-function BluetoothPlugin:version()
+-- The version in this copy's _meta.lua, or "?". Not called version: KOReader's plugin loader sets that field to
+-- the _meta.lua version string, which would hide a method of the same name.
+function BluetoothPlugin:currentVersion()
     local file = io.open(self.path .. "/_meta.lua", "rb")
     local text = file and file:read("*a")
     if file then

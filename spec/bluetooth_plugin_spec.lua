@@ -114,13 +114,36 @@ describe("BluetoothPlugin", function()
             assert.are.equal("Changelog", items[#items].text)
         end)
 
+        it("taps both items on a plugin set up like KOReader's loader does", function()
+            -- The loader copies _meta.lua's fields onto the plugin, so `version` is a string, not a method.
+            local instance = newPlugin()
+            instance.path = "."
+            instance.version = "0.2.1"
+            local checked, shown
+            instance.checkForUpdates = function(_, current)
+                checked = current
+            end
+            instance.showChangelog = function()
+                shown = true
+            end
+            local menu_items = {}
+            instance:addToMainMenu(menu_items)
+            local items = menu_items.bluetooth.sub_item_table
+
+            items[#items - 1].callback()
+            items[#items].callback()
+
+            assert.is_truthy(checked:match("^%d+%.%d+%.%d+$"))
+            assert.is_true(shown)
+        end)
+
         it("reads its version from _meta.lua", function()
             local instance = newPlugin()
             instance.path = "."
-            assert.is_truthy(instance:version():match("^%d+%.%d+%.%d+$"))
+            assert.is_truthy(instance:currentVersion():match("^%d+%.%d+%.%d+$"))
 
             instance.path = "./no-such-plugin"
-            assert.are.equal("?", instance:version())
+            assert.are.equal("?", instance:currentVersion())
         end)
 
         it("installs updates unless the setup manages the version or the copy is a link", function()
