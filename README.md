@@ -16,6 +16,11 @@ KOReader stops Nickel when it starts. This plugin brings the stack back up from 
 Download `bluetooth.koplugin.zip` from the latest release and unzip it into KOReader's
 `plugins/` folder (`.adds/koreader/plugins/` on a Kobo), then restart KOReader.
 
+After that, **Check for updates** at the bottom of the Bluetooth menu installs new releases, and
+**Changelog** shows what each release changed. Nothing is checked unless you tap it. A setup that
+pins the version itself, such as an Ansible playbook, can set `bluetooth_updates_managed = true`
+in `settings.reader.lua`; the check then reports new releases without offering to install them.
+
 ## Use
 
 Settings → Network → Bluetooth:

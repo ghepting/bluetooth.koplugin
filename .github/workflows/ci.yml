@@ -1,6 +1,7 @@
 name: CI
 
-# Syntax-checks the Lua under LuaJIT (KOReader's runtime), lints it and runs the busted specs.
+# Syntax-checks the Lua under LuaJIT (KOReader's runtime), lints it, runs the busted specs and the shared
+# unit tests, and checks the files shared with ShelfSpace are unedited.
 # Runs on every pull request, and release.yml calls it on main before any release.
 on:
   pull_request:
@@ -29,3 +30,11 @@ jobs:
 
       - name: Specs
         run: busted spec/
+
+      # The tests of the files shared with ShelfSpace, under plain LuaJIT as ShelfSpace runs them.
+      - name: Shared unit tests
+        run: tests/run.sh
+
+      # The updater and changelog files are synced from a pinned ShelfSpace commit (tools/shared-from). Fails if one was edited here.
+      - name: Shared files match ShelfSpace
+        run: tools/sync-shared.sh --check

@@ -85,4 +85,57 @@ describe("BluetoothPlugin", function()
         instance:addToMainMenu(menu_items)
         assert.is_not_nil(next(menu_items))
     end)
+
+    describe("updates and changelog", function()
+        local lfs
+
+        setup(function()
+            lfs = require("libs/libkoreader-lfs")
+        end)
+
+        before_each(function()
+            G_reader_settings.isTrue = function(self, key)
+                return self._settings[key] == true
+            end
+            lfs.symlinkattributes = function()
+                return "directory"
+            end
+        end)
+
+        it("ends the Bluetooth menu with Check for updates and Changelog, after a separator", function()
+            local instance = newPlugin()
+            local menu_items = {}
+            instance:addToMainMenu(menu_items)
+
+            local items = menu_items.bluetooth.sub_item_table
+            assert.are.equal("Settings", items[#items - 2].text)
+            assert.is_true(items[#items - 2].separator)
+            assert.are.equal("Check for updates", items[#items - 1].text)
+            assert.are.equal("Changelog", items[#items].text)
+        end)
+
+        it("reads its version from _meta.lua", function()
+            local instance = newPlugin()
+            instance.path = "."
+            assert.is_truthy(instance:version():match("^%d+%.%d+%.%d+$"))
+
+            instance.path = "./no-such-plugin"
+            assert.are.equal("?", instance:version())
+        end)
+
+        it("installs updates unless the setup manages the version or the copy is a link", function()
+            local instance = newPlugin()
+            instance.path = "/plugins/bluetooth.koplugin"
+            assert.is_nil(instance:updateBlockedReason())
+
+            G_reader_settings._settings.bluetooth_updates_managed = true
+            assert.is_truthy(instance:updateBlockedReason():find("manages", 1, true))
+
+            G_reader_settings._settings.bluetooth_updates_managed = nil
+            lfs.symlinkattributes = function()
+                return "link"
+            end
+            assert.is_truthy(instance:updateBlockedReason():find("source checkout", 1, true))
+        end)
+    end)
 end)
