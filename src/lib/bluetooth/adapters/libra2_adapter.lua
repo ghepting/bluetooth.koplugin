@@ -6,7 +6,17 @@
 
 local Subprocess = require("src/lib/bluetooth/subprocess")
 local ffiutil = require("ffi/util")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
+
+--- Runs a shell command and, with debug logging on, logs its exit status.
+--- @param cmd string
+--- @return number Exit status from os.execute
+local function run(cmd)
+    local result = os.execute(cmd)
+    logger.dbg("Libra2Adapter: exit status", result, "for:", cmd)
+
+    return result
+end
 
 local Libra2Adapter = {}
 
@@ -94,7 +104,7 @@ function Libra2Adapter.executeCommands(commands)
     for i, cmd in ipairs(commands) do
         logger.dbg("Libra2Adapter: Executing command", i, ":", cmd)
 
-        local result = os.execute(cmd)
+        local result = run(cmd)
 
         if result ~= 0 then
             logger.warn("Libra2Adapter: Command", i, "failed with exit code:", result)
@@ -175,7 +185,7 @@ end
 function Libra2Adapter.startDiscovery()
     logger.info("Libra2Adapter: Starting device discovery")
 
-    local result = os.execute(Libra2Adapter.COMMAND_START_DISCOVERY)
+    local result = run(Libra2Adapter.COMMAND_START_DISCOVERY)
 
     return result == 0
 end
@@ -186,7 +196,7 @@ end
 function Libra2Adapter.stopDiscovery()
     logger.dbg("Libra2Adapter: Stopping device discovery")
 
-    local result = os.execute(Libra2Adapter.COMMAND_STOP_DISCOVERY)
+    local result = run(Libra2Adapter.COMMAND_STOP_DISCOVERY)
 
     return result == 0
 end
@@ -219,7 +229,7 @@ function Libra2Adapter.connectDevice(device_path)
     local cmd =
         string.format("dbus-send --system --print-reply --dest=org.bluez %s org.bluez.Device1.Connect", device_path)
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end
@@ -234,7 +244,7 @@ function Libra2Adapter.disconnectDevice(device_path)
     local cmd =
         string.format("dbus-send --system --print-reply --dest=org.bluez %s org.bluez.Device1.Disconnect", device_path)
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end
@@ -256,7 +266,7 @@ function Libra2Adapter.removeDevice(device_path)
         device_path
     )
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end
@@ -278,7 +288,7 @@ function Libra2Adapter.setDeviceTrusted(device_path, trusted)
         trust_str
     )
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end

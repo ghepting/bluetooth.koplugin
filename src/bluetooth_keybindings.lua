@@ -17,7 +17,7 @@ local Menu = require("ui/widget/menu")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local available_actions = require("src/lib/bluetooth/available_actions")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 ---
 --- Helper to create a prefixed action ID.

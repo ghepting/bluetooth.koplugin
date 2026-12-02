@@ -12,7 +12,7 @@ local UIManager = require("ui/uimanager")
 local WmtPower = require("src/lib/bluetooth/wmt_power")
 local _ = require("gettext")
 local ffiutil = require("ffi/util")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 local MTKBluetooth = KoboBluetooth:extend({})
 
@@ -138,6 +138,18 @@ function MTKBluetooth:turnBluetoothOn(is_resume, on_complete)
 
     self.wifi_hold_for_bluetooth = may_power_chip
 
+    logger.dbg(
+        "MTKBluetooth: turn on plan: cold_boot=",
+        cold_boot,
+        "may_power_chip=",
+        may_power_chip,
+        "wait_for_wifi=",
+        wait_for_wifi,
+        "wifi_was_on=",
+        initial_wifi_was_on
+    )
+    WmtPower.logState("before Bluetooth on")
+
     if may_power_chip then
         WmtPower.clearPoweredForBluetooth()
         KoboBluetooth.setWifiBorrowed(true)
@@ -179,13 +191,18 @@ function MTKBluetooth:turnBluetoothOn(is_resume, on_complete)
 
             logger.info("MTKBluetooth: turning on Bluetooth via dbus adapter")
 
-            if DbusAdapter.turnOn() or not may_power_chip then
+            local on = DbusAdapter.turnOn()
+            logger.dbg("MTKBluetooth: On() returned", on)
+            WmtPower.logState("after On()")
+
+            if on or not may_power_chip then
                 return
             end
 
             logger.warn("MTKBluetooth: On() failed with the chip cold, powering the Wi-Fi function and retrying")
             WmtPower.powerOn()
-            DbusAdapter.turnOn()
+            logger.dbg("MTKBluetooth: On() after power on returned", DbusAdapter.turnOn())
+            WmtPower.logState("after the retry")
         end, false, true)
 
         self:_pollForBluetoothEnabledAndRestoreWifi(0, max_polls, 100, is_resume, initial_wifi_was_on, on_complete)
@@ -254,6 +271,7 @@ function MTKBluetooth:_restoreWifiState(is_resume, initial_wifi_was_on)
     end
 
     self.wifi_hold_for_bluetooth = false
+    WmtPower.logState("releasing the Wi-Fi hold")
 
     if WmtPower.wasPoweredForBluetooth() then
         WmtPower.clearPoweredForBluetooth()
@@ -300,6 +318,7 @@ function MTKBluetooth:turnBluetoothOff(show_popup)
     end
 
     logger.info("MTKBluetooth: Turning Bluetooth OFF")
+    WmtPower.logState("before Bluetooth off")
 
     self:_cleanup(true)
 
@@ -327,6 +346,7 @@ function MTKBluetooth:turnBluetoothOff(show_popup)
     self.enable_in_progress = false
 
     logger.info("MTKBluetooth: Turned OFF, standby allowed")
+    WmtPower.logState("after Bluetooth off")
 
     if show_popup then
         UIManager:show(InfoMessage:new({

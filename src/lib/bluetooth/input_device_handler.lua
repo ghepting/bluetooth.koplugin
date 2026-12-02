@@ -12,7 +12,7 @@ local UIManager = require("ui/uimanager")
 local _ = require("gettext")
 local ffiutil = require("ffi/util")
 local lfs = require("libs/libkoreader-lfs")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 local InputDeviceHandler = {
     input_device_path = "/dev/input/event4",

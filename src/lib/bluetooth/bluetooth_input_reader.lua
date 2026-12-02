@@ -8,7 +8,7 @@
 
 local bit = require("bit")
 local ffi = require("ffi")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 require("ffi/posix_h")
 require("ffi/linux_input_h")

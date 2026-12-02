@@ -7,7 +7,7 @@ local DeviceParser = require("src/lib/bluetooth/device_parser")
 local InfoMessage = require("ui/widget/infomessage")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 local DeviceManager = {
     devices_cache = {},

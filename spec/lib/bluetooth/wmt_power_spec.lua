@@ -60,6 +60,92 @@ describe("WmtPower", function()
         end)
     end)
 
+    describe("debug logging", function()
+        local Log
+        local logger
+        local lines
+        local saved_info
+
+        setup(function()
+            Log = require("src/lib/bluetooth/log")
+            logger = require("logger")
+        end)
+
+        before_each(function()
+            lines = {}
+            saved_info = logger.info
+            logger.info = function(...)
+                table.insert(lines, table.concat((function(...)
+                    local out = {}
+                    for i = 1, select("#", ...) do
+                        out[i] = tostring(select(i, ...))
+                    end
+                    return out
+                end)(...), " "))
+            end
+            lfs._setDirectoryContents(WmtPower.PROC_DIR, { "1" })
+            files.setContent(WmtPower.PROC_DIR .. "/1/cmdline", "init\0")
+            files.setContent(WmtPower.MODULES_FILE, "wmt_drv 1 0 - Live\nwmt_cdev_bt 1 0 - Live\n")
+        end)
+
+        after_each(function()
+            logger.info = saved_info
+            Log.setDebug(false)
+        end)
+
+        local function find(pattern)
+            for _, line in ipairs(lines) do
+                if line:find(pattern, 1, true) then
+                    return line
+                end
+            end
+        end
+
+        it("describes the radio in one line", function()
+            local state = WmtPower.describeState()
+
+            assert.is_truthy(state:find("modules=wmt_drv+,wmt_chrdev_wifi-,wmt_cdev_bt+,wlan_drv_gen4m-", 1, true))
+            assert.is_truthy(state:find("launcher=absent", 1, true))
+            assert.is_truthy(state:find("wifi_in_use=no", 1, true))
+        end)
+
+        it("logs nothing extra, and reads no state, while the switch is off", function()
+            local described = 0
+            local describe_state = WmtPower.describeState
+            WmtPower.describeState = function()
+                described = described + 1
+                return describe_state()
+            end
+
+            WmtPower.powerOn()
+            WmtPower.describeState = describe_state
+
+            assert.are.equal(0, described)
+            assert.is_nil(find(Log.TAG))
+        end)
+
+        it("logs every write and the state around a power on while the switch is on", function()
+            Log.setDebug(true)
+
+            assert.is_true(WmtPower.powerOn())
+
+            assert.is_truthy(find("state before power on: modules=wmt_drv+"))
+            assert.is_truthy(find('wrote "0xDB9DB9" to ' .. WmtPower.WMT_DEBUG_FILE))
+            assert.is_truthy(find('wrote "7 9 1" to ' .. WmtPower.WMT_DEBUG_FILE))
+            assert.is_truthy(find('wrote "1" to ' .. WmtPower.WIFI_CONTROL_DEVICE))
+            assert.is_truthy(find("state after power on:"))
+        end)
+
+        it("logs the state after a handshake that fails", function()
+            Log.setDebug(true)
+            files.setFailure(WmtPower.WMT_DEBUG_FILE)
+
+            assert.is_false(WmtPower.powerOn())
+
+            assert.is_truthy(find("state after a failed handshake:"))
+        end)
+    end)
+
     describe("isModuleLoaded", function()
         it("should read the module list", function()
             files.setContent(

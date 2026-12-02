@@ -31,7 +31,7 @@
 local NetworkMgr = require("ui/network/manager")
 local ffiutil = require("ffi/util")
 local lfs = require("libs/libkoreader-lfs")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 local WmtPower = {}
 
@@ -131,6 +131,8 @@ local function writeFile(path, text)
         return false
     end
 
+    logger.dbg("WmtPower: wrote", string.format("%q", text), "to", path)
+
     return true
 end
 
@@ -193,6 +195,7 @@ function WmtPower.insertModule(name)
         return false
     end
 
+    logger.dbg("WmtPower: inserted", name, "from", WmtPower.moduleDir())
     ffiutil.usleep(WmtPower.MODULE_SETTLE_MICROSECONDS)
 
     return true
@@ -275,6 +278,7 @@ end
 --- @return boolean True if every module is loaded and the daemon was started or found
 function WmtPower.loadStack()
     logger.info("WmtPower: loading the radio driver and starting the firmware daemon")
+    WmtPower.logState("before loading the stack")
 
     local first = WmtPower.MODULES[1]
 
@@ -303,11 +307,15 @@ function WmtPower.loadStack()
 
     if WmtPower.isLauncherRunning() then
         logger.info("WmtPower:", WmtPower.WMT_LAUNCHER, "is already running")
+        WmtPower.logState("after loading the stack")
 
         return true
     end
 
-    return WmtPower.startLauncher()
+    local started = WmtPower.startLauncher()
+    WmtPower.logState("after loading the stack")
+
+    return started
 end
 
 ---
@@ -319,17 +327,25 @@ end
 function WmtPower.powerOn()
     logger.info("WmtPower: powering the Wi-Fi function on for Bluetooth")
 
+    WmtPower.logState("before power on")
     WmtPower.markPowered()
 
-    for _, step in ipairs(WmtPower.HANDSHAKE) do
+    for i, step in ipairs(WmtPower.HANDSHAKE) do
         if type(step) == "number" then
+            logger.dbg("WmtPower: handshake step", i, "pause", step, "s")
             ffiutil.sleep(step)
         elseif not writeFile(WmtPower.WMT_DEBUG_FILE, step) then
+            logger.warn("WmtPower: handshake stopped at step", i)
+            WmtPower.logState("after a failed handshake")
+
             return false
         end
     end
 
-    return writeFile(WmtPower.WIFI_CONTROL_DEVICE, WmtPower.WIFI_FUNCTION_ON)
+    local ok = writeFile(WmtPower.WIFI_CONTROL_DEVICE, WmtPower.WIFI_FUNCTION_ON)
+    WmtPower.logState(ok and "after power on" or "after a failed power on")
+
+    return ok
 end
 
 ---
@@ -338,8 +354,12 @@ end
 --- @return boolean True if the write succeeded
 function WmtPower.powerOff()
     logger.info("WmtPower: powering the Wi-Fi function off")
+    WmtPower.logState("before power off")
 
-    return writeFile(WmtPower.WIFI_CONTROL_DEVICE, WmtPower.WIFI_FUNCTION_OFF)
+    local ok = writeFile(WmtPower.WIFI_CONTROL_DEVICE, WmtPower.WIFI_FUNCTION_OFF)
+    WmtPower.logState(ok and "after power off" or "after a failed power off")
+
+    return ok
 end
 
 ---
@@ -434,6 +454,49 @@ function WmtPower.isWifiInUse()
     end
 
     return false
+end
+
+---
+--- The radio's state in one line: which WMT modules are loaded, whether the
+--- firmware daemon runs, which device nodes and markers exist, and whether
+--- Wi-Fi is in use. Scans /proc, so it is built only for debug logging.
+--- @return string
+function WmtPower.describeState()
+    local modules = {}
+
+    for _, name in ipairs(WmtPower.MODULES) do
+        table.insert(modules, name .. (WmtPower.isModuleLoaded(name) and "+" or "-"))
+    end
+
+    local function exists(path)
+        return lfs.attributes(path, "mode") ~= nil and "yes" or "no"
+    end
+
+    local in_use, reason = WmtPower.isWifiInUse()
+
+    return string.format(
+        "modules=%s launcher=%s stpbt=%s wmtWifi=%s stack_marker=%s powered_marker=%s bringing_up=%s wifi_in_use=%s",
+        table.concat(modules, ","),
+        WmtPower.isLauncherRunning() and "running" or "absent",
+        exists(WmtPower.BT_DEVICE),
+        exists(WmtPower.WIFI_CONTROL_DEVICE),
+        exists(WmtPower.STACK_READY_MARKER),
+        exists(WmtPower.POWERED_MARKER),
+        tostring(WmtPower.bringing_up),
+        in_use and (reason or "yes") or "no"
+    )
+end
+
+---
+--- Logs the radio's state (see describeState) when debug logging is on.
+--- @param label string What is happening, e.g. "before power on"
+function WmtPower.logState(label)
+    if not logger.debug then
+        return
+    end
+
+    local ok, state = pcall(WmtPower.describeState)
+    logger.dbg("WmtPower: state", label .. ":", ok and state or ("unreadable: " .. tostring(state)))
 end
 
 return WmtPower

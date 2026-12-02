@@ -4,7 +4,7 @@
 --- Maintains backward compatibility with static method API.
 
 local Device = require("device")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 local DbusAdapter = {}
 local adapter_instance = nil

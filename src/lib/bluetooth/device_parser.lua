@@ -2,7 +2,7 @@
 --- Parser for D-Bus Bluetooth device information.
 --- Extracts device data from GetManagedObjects output.
 
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 local DeviceParser = {}
 

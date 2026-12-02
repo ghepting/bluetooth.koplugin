@@ -86,6 +86,53 @@ describe("BluetoothPlugin", function()
         assert.is_not_nil(next(menu_items))
     end)
 
+    describe("debug logging", function()
+        local Log
+
+        setup(function()
+            Log = require("src/lib/bluetooth/log")
+        end)
+
+        after_each(function()
+            Log.setDebug(false)
+        end)
+
+        it("is off by default and follows the saved setting at start-up", function()
+            newPlugin()
+            assert.is_false(Log.debug)
+
+            G_reader_settings._settings.bluetooth_plugin = { debug_logging = true }
+            newPlugin()
+            assert.is_true(Log.debug)
+        end)
+
+        it("is switched from the Bluetooth settings menu and saved", function()
+            local instance = newPlugin()
+            local menu_items = {}
+            instance:addToMainMenu(menu_items)
+
+            local toggle
+            for _, item in ipairs(menu_items.bluetooth.sub_item_table) do
+                for _, sub in ipairs(item.sub_item_table or {}) do
+                    if sub.text == "Enable debugging" then
+                        toggle = sub
+                    end
+                end
+            end
+
+            assert.is_not_nil(toggle)
+            assert.is_false(toggle.checked_func())
+
+            toggle.callback()
+            assert.is_true(toggle.checked_func())
+            assert.is_true(Log.debug)
+            assert.is_true(G_reader_settings._settings.bluetooth_plugin.debug_logging)
+
+            toggle.callback()
+            assert.is_false(Log.debug)
+        end)
+    end)
+
     describe("updates and changelog", function()
         local lfs
 

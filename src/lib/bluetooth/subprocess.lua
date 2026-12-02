@@ -4,7 +4,7 @@
 local bit = require("bit")
 local ffi = require("ffi")
 local lfs = require("libs/libkoreader-lfs")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 require("ffi/posix_h")
 
