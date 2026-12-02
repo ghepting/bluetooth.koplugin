@@ -10,7 +10,7 @@ local Subprocess = require("src/lib/bluetooth/subprocess")
 local UIManager = require("ui/uimanager")
 local bit = require("bit")
 local ffi = require("ffi")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 require("ffi/posix_h")
 

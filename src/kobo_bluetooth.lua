@@ -18,7 +18,7 @@ local InputDeviceHandler = require("src/lib/bluetooth/input_device_handler")
 local UIManager = require("ui/uimanager")
 local UiMenus = require("src/lib/bluetooth/ui_menus")
 local _ = require("gettext")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 ---
 --- D-Bus callback priority constants.
@@ -2241,6 +2241,23 @@ function KoboBluetooth:addToMainMenu(menu_items)
                                 local current_enabled = self.plugin.settings.show_device_ready_notifications ~= false
                                 self.plugin.settings.show_device_ready_notifications = not current_enabled
                                 self.plugin:saveSettings()
+                            end
+                        end,
+                    },
+                    {
+                        text = _("Enable debugging"),
+                        help_text = _(
+                            "Write detailed Bluetooth logs to KOReader's crash.log: every radio power step and the chip's state around it, each command the plugin runs and its result, and connection events. For tracking down problems; leave off otherwise."
+                        ),
+                        checked_func = function()
+                            return self.plugin and self.plugin.settings.debug_logging == true
+                        end,
+                        callback = function()
+                            if self.plugin then
+                                self.plugin.settings.debug_logging = not self.plugin.settings.debug_logging
+                                self.plugin:saveSettings()
+                                logger.setDebug(self.plugin.settings.debug_logging)
+                                logger.info("KoboBluetooth: debug logging", self.plugin.settings.debug_logging and "on" or "off")
                             end
                         end,
                     },

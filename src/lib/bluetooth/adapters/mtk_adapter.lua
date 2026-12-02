@@ -7,7 +7,17 @@
 local Subprocess = require("src/lib/bluetooth/subprocess")
 local WmtPower = require("src/lib/bluetooth/wmt_power")
 local ffiutil = require("ffi/util")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
+
+--- Runs a shell command and, with debug logging on, logs its exit status.
+--- @param cmd string
+--- @return number Exit status from os.execute
+local function run(cmd)
+    local result = os.execute(cmd)
+    logger.dbg("MtkAdapter: exit status", result, "for:", cmd)
+
+    return result
+end
 
 local MtkAdapter = {}
 
@@ -83,7 +93,7 @@ function MtkAdapter.executeCommands(commands)
     for i, cmd in ipairs(commands) do
         logger.dbg("MtkAdapter: Executing command", i, ":", cmd)
 
-        local result = os.execute(cmd)
+        local result = run(cmd)
 
         if result ~= 0 then
             logger.warn("MtkAdapter: Command", i, "failed with exit code:", result)
@@ -150,7 +160,7 @@ function MtkAdapter.startDiscovery()
 
     logger.info("MtkAdapter: Starting device discovery")
 
-    local result = os.execute(MtkAdapter.COMMAND_START_DISCOVERY)
+    local result = run(MtkAdapter.COMMAND_START_DISCOVERY)
 
     return result == 0
 end
@@ -165,7 +175,7 @@ function MtkAdapter.stopDiscovery()
 
     logger.dbg("MtkAdapter: Stopping device discovery")
 
-    local result = os.execute(MtkAdapter.COMMAND_STOP_DISCOVERY)
+    local result = run(MtkAdapter.COMMAND_STOP_DISCOVERY)
 
     return result == 0
 end
@@ -208,7 +218,7 @@ function MtkAdapter.connectDevice(device_path)
         device_path
     )
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end
@@ -229,7 +239,7 @@ function MtkAdapter.disconnectDevice(device_path)
         device_path
     )
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end
@@ -255,7 +265,7 @@ function MtkAdapter.removeDevice(device_path)
         device_path
     )
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end
@@ -281,7 +291,7 @@ function MtkAdapter.setDeviceTrusted(device_path, trusted)
         trust_str
     )
 
-    local result = os.execute(cmd)
+    local result = run(cmd)
 
     return result == 0
 end

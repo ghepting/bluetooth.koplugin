@@ -201,7 +201,7 @@ describe("KoboBluetooth", function()
                 local settings_item = menu_items.bluetooth.sub_item_table[4]
                 assert.are.equal("Settings", settings_item.text)
                 assert.is_not_nil(settings_item.sub_item_table)
-                assert.are.equal(8, #settings_item.sub_item_table)
+                assert.are.equal(9, #settings_item.sub_item_table)
 
                 local enable_on_startup = settings_item.sub_item_table[2]
                 assert.are.equal("Enable on startup", enable_on_startup.text)

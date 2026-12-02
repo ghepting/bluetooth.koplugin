@@ -406,4 +406,31 @@ describe("MtkAdapter", function()
             )
         end)
     end)
+
+    describe("debug logging", function()
+        it("logs each command's exit status while the switch is on", function()
+            local Log = require("src/lib/bluetooth/log")
+            local logger = require("logger")
+            local saved = logger.info
+            local lines = {}
+            logger.info = function(...)
+                table.insert(lines, table.concat({ ... }, " "))
+            end
+            Log.setDebug(true)
+            setMockExecuteResult(1)
+
+            MtkAdapter.turnOn()
+
+            logger.info = saved
+            Log.setDebug(false)
+
+            local found
+            for _, line in ipairs(lines) do
+                if line:find(Log.TAG .. " MtkAdapter: exit status 1 for: dbus-send", 1, true) then
+                    found = true
+                end
+            end
+            assert.is_true(found)
+        end)
+    end)
 end)

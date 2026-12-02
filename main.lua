@@ -16,6 +16,7 @@ local util = require("util")
 local Changelog = require("src/changelog")
 local Installer = require("src/installer")
 local KoboBluetooth = require("src/kobo_bluetooth")
+local Log = require("src/lib/bluetooth/log")
 local Updater = require("src/updater")
 local Version = require("src/version")
 
@@ -32,6 +33,7 @@ local default_settings = {
     dismiss_widgets_on_button = true,
     swap_page_turn_when_inverted = false,
     show_device_ready_notifications = true,
+    debug_logging = false,
 }
 
 local BluetoothPlugin = WidgetContainer:extend({
@@ -67,6 +69,8 @@ function BluetoothPlugin:loadSettings()
             self.settings[key] = default_value
         end
     end
+    -- Before KoboBluetooth starts, so its start-up is logged too.
+    Log.setDebug(self.settings.debug_logging)
 end
 
 function BluetoothPlugin:saveSettings()

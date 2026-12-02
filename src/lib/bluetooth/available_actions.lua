@@ -10,7 +10,7 @@
 
 local _ = require("gettext")
 local dispatcher_helper = require("src/lib/bluetooth/dispatcher_helper")
-local logger = require("logger")
+local logger = require("src/lib/bluetooth/log")
 
 local M = {}
 
