@@ -60,6 +60,46 @@ describe("WmtPower", function()
         end)
     end)
 
+    describe("powerDownChip", function()
+        it("should switch the loopback function off and nothing else", function()
+            assert.is_true(WmtPower.powerDownChip())
+
+            assert.are.same({ "0xDB9DB9", "7 9 0" }, files.writes[WmtPower.WMT_DEBUG_FILE])
+            assert.is_nil(files.writes[WmtPower.WIFI_CONTROL_DEVICE])
+            assert.is_nil(files.writes[WmtPower.POWERED_MARKER])
+        end)
+
+        it("should leave the chip powered while WiFi is in use", function()
+            NetworkMgr:_setConnected(true)
+
+            assert.is_false(WmtPower.powerDownChip())
+            assert.is_nil(files.writes[WmtPower.WMT_DEBUG_FILE])
+        end)
+
+        it("should report failure when the debug interface cannot be written", function()
+            files.setFailure(WmtPower.WMT_DEBUG_FILE)
+
+            assert.is_false(WmtPower.powerDownChip())
+        end)
+    end)
+
+    describe("chipFunctions", function()
+        it("should read the driver's last report of which functions are on", function()
+            setMockPopenOutput(
+                "[  459.123158] .(0)[1082:mtk_wmtd][WMT-CORE][I]wmt_core_dump_func_state:[AF FUNC OFF]"
+                    .. "status(b:0 f:0 g:0 w:0 lpbk:2 coredump:0 wmt:2 ant:0 sd1:0 sd2:0 stp:0)\n"
+            )
+
+            assert.are.equal("b:0 f:0 g:0 w:0 lpbk:2 coredump:0 wmt:2 ant:0 sd1:0 sd2:0 stp:0", WmtPower.chipFunctions())
+        end)
+
+        it("should say unknown when the kernel log has no report", function()
+            setMockPopenOutput("")
+
+            assert.are.equal("unknown", WmtPower.chipFunctions())
+        end)
+    end)
+
     describe("debug logging", function()
         local Log
         local logger
