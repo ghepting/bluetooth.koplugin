@@ -291,6 +291,17 @@ function MTKBluetooth:_restoreWifiState(is_resume, initial_wifi_was_on)
 end
 
 ---
+--- Before sleep: turns Bluetooth off (see KoboBluetooth:onSuspend), then
+--- powers the chip down so it cold-starts on wake (WmtPower.powerDownChip).
+function MTKBluetooth:onSuspend()
+    KoboBluetooth.onSuspend(self)
+
+    if self.bluetooth_was_enabled_before_suspend and not self:isBluetoothEnabled() and WmtPower.isStackLoaded() then
+        WmtPower.powerDownChip()
+    end
+end
+
+---
 --- MTK-specific Bluetooth power-off logic.
 --- @param show_popup boolean Whether to show UI popup messages
 function MTKBluetooth:turnBluetoothOff(show_popup)

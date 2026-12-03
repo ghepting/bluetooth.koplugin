@@ -615,6 +615,75 @@ describe("MTKBluetooth", function()
         end)
     end)
 
+    describe("onSuspend", function()
+        local NetworkMgr
+        local lfs
+
+        setup(function()
+            NetworkMgr = require("ui/network/manager")
+            lfs = require("libs/libkoreader-lfs")
+        end)
+
+        before_each(function()
+            setMockExecuteResult(0)
+            NetworkMgr:_reset()
+            lfs._setFileState(WmtPower.STACK_READY_MARKER, { exists = true, attributes = { mode = "file" } })
+        end)
+
+        after_each(function()
+            NetworkMgr:_reset()
+            lfs._clearFileStates()
+        end)
+
+        -- An instance whose Bluetooth starts on or off; turning it off works
+        -- unless turn_off_fails
+        local function instanceWith(enabled, turn_off_fails)
+            local instance = MTKBluetooth:new()
+            instance:initWithPlugin(mock_plugin)
+            instance.isBluetoothEnabled = function()
+                return enabled
+            end
+            instance.turnBluetoothOff = function()
+                enabled = turn_off_fails == true
+            end
+            return instance
+        end
+
+        it("should power the chip down after turning Bluetooth off for sleep", function()
+            local instance = instanceWith(true)
+
+            instance:onSuspend()
+
+            assert.is_true(instance.bluetooth_was_enabled_before_suspend)
+            assert.are.same({ "0xDB9DB9", "7 9 0" }, files.writes[WmtPower.WMT_DEBUG_FILE])
+        end)
+
+        it("should leave the chip alone when Bluetooth was already off", function()
+            local instance = instanceWith(false)
+
+            instance:onSuspend()
+
+            assert.is_nil(files.writes[WmtPower.WMT_DEBUG_FILE])
+        end)
+
+        it("should leave the chip powered when Bluetooth did not turn off", function()
+            local instance = instanceWith(true, true)
+
+            instance:onSuspend()
+
+            assert.is_nil(files.writes[WmtPower.WMT_DEBUG_FILE])
+        end)
+
+        it("should leave the chip powered while WiFi is in use", function()
+            local instance = instanceWith(true)
+            NetworkMgr:_setConnected(true)
+
+            instance:onSuspend()
+
+            assert.is_nil(files.writes[WmtPower.WMT_DEBUG_FILE])
+        end)
+    end)
+
     describe("onResume", function()
         it("should not resume Bluetooth when auto-resume is disabled", function()
             resetAllMocks()

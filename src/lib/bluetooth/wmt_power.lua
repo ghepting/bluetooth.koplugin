@@ -63,6 +63,13 @@ WmtPower.WPA_SUPPLICANT_SOCKET_DIR = "/var/run/wpa_supplicant"
 --- a pause in seconds.
 WmtPower.HANDSHAKE = { "0xDB9DB9", "7 9 0", 1, "0xDB9DB9", "7 9 1" }
 
+--- Switches the loopback function off: the first half of HANDSHAKE, used on
+--- its own by powerDownChip.
+WmtPower.POWER_DOWN = { "0xDB9DB9", "7 9 0" }
+
+--- Kernel log line where the driver prints which chip functions are on.
+WmtPower.FUNCTION_STATE_COMMAND = "dmesg 2>/dev/null | grep wmt_core_dump_func_state | tail -n 1"
+
 --- Values written to WIFI_CONTROL_DEVICE to switch the Wi-Fi function on and
 --- off (what enable-wifi.sh and disable-wifi.sh do on MTK,
 --- https://github.com/koreader/koreader/blob/v2026.07.1/platform/kobo/disable-wifi.sh).
@@ -363,6 +370,41 @@ function WmtPower.powerOff()
 end
 
 ---
+--- Powers the whole chip down, so the next On() cold-starts it, which is when
+--- the chip calibrates its radio. The chip powers down only once every
+--- function is off (opfunc_try_pwr_off in the driver's wmt_core.c), and
+--- enable-wifi.sh leaves the loopback function on, so switching loopback off
+--- is the step that powers it down. A chip left powered through a long sleep
+--- has come back unable to hear any network or device until a reboot.
+--- Skipped while Wi-Fi is in use.
+--- @return boolean True if the chip was told to power down
+function WmtPower.powerDownChip()
+    local in_use, reason = WmtPower.isWifiInUse()
+
+    if in_use then
+        logger.info("WmtPower: leaving the chip powered:", reason)
+
+        return false
+    end
+
+    logger.info("WmtPower: powering the chip down")
+    WmtPower.logState("before power down")
+
+    for i, step in ipairs(WmtPower.POWER_DOWN) do
+        if not writeFile(WmtPower.WMT_DEBUG_FILE, step) then
+            logger.warn("WmtPower: power down stopped at step", i)
+            WmtPower.logState("after a failed power down")
+
+            return false
+        end
+    end
+
+    WmtPower.logState("after power down")
+
+    return true
+end
+
+---
 --- Records that this subprocess powered the Wi-Fi function (see POWERED_MARKER).
 --- @return boolean True if the marker was written
 function WmtPower.markPowered()
@@ -475,7 +517,8 @@ function WmtPower.describeState()
     local in_use, reason = WmtPower.isWifiInUse()
 
     return string.format(
-        "modules=%s launcher=%s stpbt=%s wmtWifi=%s stack_marker=%s powered_marker=%s bringing_up=%s wifi_in_use=%s",
+        "modules=%s launcher=%s stpbt=%s wmtWifi=%s stack_marker=%s powered_marker=%s bringing_up=%s wifi_in_use=%s"
+            .. " chip=(%s)",
         table.concat(modules, ","),
         WmtPower.isLauncherRunning() and "running" or "absent",
         exists(WmtPower.BT_DEVICE),
@@ -483,8 +526,26 @@ function WmtPower.describeState()
         exists(WmtPower.STACK_READY_MARKER),
         exists(WmtPower.POWERED_MARKER),
         tostring(WmtPower.bringing_up),
-        in_use and (reason or "yes") or "no"
+        in_use and (reason or "yes") or "no",
+        WmtPower.chipFunctions()
     )
+end
+
+---
+--- Which chip functions are on, from the driver's last report in the kernel
+--- log, e.g. "b:2 f:0 g:0 w:0 lpbk:2 ... wmt:2" (2 = on; wmt:2 = powered).
+--- @return string The report, or "unknown"
+function WmtPower.chipFunctions()
+    local pipe = io.popen(WmtPower.FUNCTION_STATE_COMMAND)
+
+    if not pipe then
+        return "unknown"
+    end
+
+    local line = pipe:read("*a") or ""
+    pipe:close()
+
+    return line:match("status%((.-)%)") or "unknown"
 end
 
 ---
