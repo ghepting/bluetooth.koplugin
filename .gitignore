@@ -2,3 +2,7 @@
 .luarocks
 .tmp
 luacov.*.out
+
+# tools/gitlab-release.sh
+/bluetooth.koplugin/
+/bluetooth.koplugin.zip
