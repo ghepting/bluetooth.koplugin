@@ -33,7 +33,9 @@ Settings → Network → Bluetooth
     │   └── Stop auto-connect after connection [Toggle]
     ├── Dismiss pop-ups with button press [Toggle]
     ├── Swap page-turn buttons when screen is inverted [Toggle]
-    └── Show device ready notifications [Toggle]
+    ├── Type with Bluetooth keyboards [Toggle]
+    ├── Show device ready notifications [Toggle]
+    └── Enable debugging [Toggle]
 ```
 
 ## Menu Item Reference
@@ -52,6 +54,7 @@ Settings → Network → Bluetooth
 | Show status in footer                          | Toggle  | Display Bluetooth status in the reader's footer bar     |
 | Dismiss pop-ups with button press              | Toggle  | Allow Bluetooth buttons to close dismissable dialogs    |
 | Swap page-turn buttons when screen is inverted | Toggle  | Reverse next/previous page while the screen is inverted |
+| Type with Bluetooth keyboards                  | Toggle  | Let a Bluetooth keyboard type into text fields          |
 | Show device ready notifications                | Toggle  | Show notification when input device connects and ready  |
 | Auto-detection                                 | Submenu | Auto-detection settings submenu                         |
 | Auto-detect connecting devices                 | Toggle  | Enable/disable polling for auto-connected devices       |

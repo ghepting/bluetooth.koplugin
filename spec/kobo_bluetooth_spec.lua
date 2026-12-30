@@ -201,7 +201,7 @@ describe("KoboBluetooth", function()
                 local settings_item = menu_items.bluetooth.sub_item_table[4]
                 assert.are.equal("Settings", settings_item.text)
                 assert.is_not_nil(settings_item.sub_item_table)
-                assert.are.equal(9, #settings_item.sub_item_table)
+                assert.are.equal(10, #settings_item.sub_item_table)
 
                 local enable_on_startup = settings_item.sub_item_table[2]
                 assert.are.equal("Enable on startup", enable_on_startup.text)
@@ -226,6 +226,13 @@ describe("KoboBluetooth", function()
                 swap_when_inverted.callback()
                 assert.is_true(swap_when_inverted.checked_func())
                 assert.is_true(mock_plugin.settings.swap_page_turn_when_inverted)
+
+                local type_with_keyboards = settings_item.sub_item_table[8]
+                assert.are.equal("Type with Bluetooth keyboards", type_with_keyboards.text)
+                assert.is_true(type_with_keyboards.checked_func())
+                type_with_keyboards.callback()
+                assert.is_false(type_with_keyboards.checked_func())
+                assert.is_false(mock_plugin.settings.type_with_keyboards)
             end)
         end)
 
@@ -5646,6 +5653,58 @@ object path "/org/bluez/hci0/dev_00_11_22_33_44_55"
                     assert.are.equal("", content)
                 end)
             end)
+        end)
+    end)
+
+    describe("Keyboard typing", function()
+        local KeyboardTyping
+        local orig_announce, orig_release
+        local announced, released
+
+        before_each(function()
+            KeyboardTyping = require("src/lib/bluetooth/keyboard_typing")
+            orig_announce, orig_release = KeyboardTyping.announce, KeyboardTyping.release
+            announced, released = {}, {}
+            KeyboardTyping.announce = function(path)
+                table.insert(announced, path)
+            end
+            KeyboardTyping.release = function(path)
+                table.insert(released, path)
+            end
+        end)
+
+        after_each(function()
+            KeyboardTyping.announce, KeyboardTyping.release = orig_announce, orig_release
+        end)
+
+        local function openAndClose(instance)
+            for _, callback in ipairs(instance.input_handler.device_open_callbacks) do
+                callback("AA:BB:CC:DD:EE:FF", "/dev/input/event4")
+            end
+            for _, callback in ipairs(instance.input_handler.device_close_callbacks) do
+                callback("AA:BB:CC:DD:EE:FF", "/dev/input/event4")
+            end
+        end
+
+        it("offers an opened node to External keyboard and releases it when closed", function()
+            local instance = KoboBluetooth.create()
+            instance:initWithPlugin(mock_plugin)
+
+            openAndClose(instance)
+
+            assert.are.same({ "/dev/input/event4" }, announced)
+            assert.are.same({ "/dev/input/event4" }, released)
+        end)
+
+        it("does not offer the node while the setting is off, but still releases it", function()
+            mock_plugin.settings.type_with_keyboards = false
+            local instance = KoboBluetooth.create()
+            instance:initWithPlugin(mock_plugin)
+
+            openAndClose(instance)
+
+            assert.are.same({}, announced)
+            assert.are.same({ "/dev/input/event4" }, released)
         end)
     end)
 end)

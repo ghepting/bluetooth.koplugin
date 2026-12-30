@@ -1,7 +1,9 @@
 # bluetooth.koplugin
 
 Bluetooth page-turn remotes and keyboards for KOReader on Kobo. Pair, connect and reconnect
-them from inside KOReader, and map their buttons to any KOReader action.
+them from inside KOReader, map their buttons to any KOReader action, and type with a Bluetooth
+keyboard in KOReader's text editor and other text fields: a Kobo and a keyboard make an e-ink
+typewriter.
 
 KOReader has no Bluetooth support of its own on Kobo: Nickel runs the Bluetooth stack, and
 KOReader stops Nickel when it starts. This plugin brings the stack back up from KOReader.
@@ -23,15 +25,16 @@ in `settings.reader.lua`; the check then reports new releases without offering t
 
 ## Use
 
-Settings → Network → Bluetooth:
+Settings → Network → Bluetooth. Turn Bluetooth on. Remotes and keyboards already paired in Nickel
+show under **Paired devices**; otherwise use **Scan for devices**. Then connect the device.
 
-1. Turn Bluetooth on. Remotes already paired in Nickel show under **Paired devices**; otherwise
-   use **Scan for devices**.
-2. Connect the remote, then in **Paired devices** tap it and choose **Configure key bindings**
-   (or hold it to go straight there).
-3. Pick an action such as Next page, choose **Register button** and press the button on the remote.
+### Remotes
 
-A Kobo Remote turns pages without step 2. To give other remotes starting buttons, set
+1. In **Paired devices**, tap the connected remote and choose **Configure key bindings** (or hold
+   it to go straight there).
+2. Pick an action such as Next page, choose **Register button** and press the button on the remote.
+
+A Kobo Remote turns pages without these steps. To give other remotes starting buttons, set
 `device_profiles` under `bluetooth_plugin` in `settings.reader.lua`. Key it by the remote's
 input name, which the log prints as "Input device … is named …" when it connects:
 
@@ -46,8 +49,24 @@ input name, which the log prints as "Input device … is named …" when it conn
 
 A profile only applies to a remote with no buttons set yet, so mappings made in the menu stay.
 
-**Enable on startup** and **Auto-resume after sleep** keep the remote working without a trip
-to the menu. The details of every setting are in [docs/settings](docs/settings/bluetooth-settings/index.md).
+### Keyboards
+
+A connected Bluetooth keyboard types into KOReader's text fields, such as the text editor (Tools →
+More tools → Text editor), search and notes, the way a USB keyboard does. A "Keyboard connected"
+pop-up shows when it is ready. Shift gives the usual US-layout symbols, and arrows, Home, End,
+Backspace, Delete, Enter and Tab work in the text.
+
+This needs KOReader's External keyboard plugin, which is on by default. The setting **Type with
+Bluetooth keyboards** turns it off. Keys can also be bound to actions as for a remote, but a key
+with a binding both runs its action and types, so bind only keys you don't type with, such as F1
+to F12. See [Type with Bluetooth keyboards](docs/settings/bluetooth-settings/type-with-keyboards.md).
+
+Tested with a NuPhy Air96 V2 on a Kobo Libra 2.
+
+### Staying connected
+
+**Enable on startup** and **Auto-resume after wake** keep a remote or keyboard working without a
+trip to the menu. The details of every setting are in [docs/settings](docs/settings/bluetooth-settings/index.md).
 
 ## Origin and license
 

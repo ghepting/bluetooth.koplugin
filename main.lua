@@ -33,6 +33,7 @@ local default_settings = {
     dismiss_widgets_on_button = true,
     swap_page_turn_when_inverted = false,
     show_device_ready_notifications = true,
+    type_with_keyboards = true,
     debug_logging = false,
 }
 

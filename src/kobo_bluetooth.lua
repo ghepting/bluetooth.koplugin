@@ -15,6 +15,7 @@ local Event = require("ui/event")
 local InfoMessage = require("ui/widget/infomessage")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local InputDeviceHandler = require("src/lib/bluetooth/input_device_handler")
+local KeyboardTyping = require("src/lib/bluetooth/keyboard_typing")
 local UIManager = require("ui/uimanager")
 local UiMenus = require("src/lib/bluetooth/ui_menus")
 local _ = require("gettext")
@@ -159,10 +160,20 @@ function KoboBluetooth:initWithPlugin(plugin)
 
     self.input_handler:registerDeviceCloseCallback(function(device_address, device_path)
         self:onInputDeviceClosed(device_address, device_path)
+        -- Unconditional: External keyboard may hold the node from before the setting was turned off.
+        KeyboardTyping.release(device_path)
     end)
 
-    self.input_handler:registerDeviceOpenCallback(function(device_address)
+    self.input_handler:registerDeviceOpenCallback(function(device_address, device_path)
         self:_rememberLastConnectedDevice(device_address)
+
+        if self:isKeyboardTypingEnabled() then
+            KeyboardTyping.announce(device_path)
+        end
+    end)
+
+    KeyboardTyping.installSymbolKeys(function()
+        return self:isKeyboardTypingEnabled()
     end)
 
     logger.dbg("KoboBluetooth: plugin:", plugin and "available" or "nil")
@@ -260,6 +271,13 @@ function KoboBluetooth:_rememberLastConnectedDevice(device_address)
 
     settings.bluetooth_last_connected = device_address
     self.plugin:saveSettings()
+end
+
+---
+--- Whether Bluetooth keyboards should type into KOReader's text fields ("Type with Bluetooth keyboards").
+--- @return boolean
+function KoboBluetooth:isKeyboardTypingEnabled()
+    return self.plugin ~= nil and self.plugin.settings ~= nil and self.plugin.settings.type_with_keyboards ~= false
 end
 
 ---
@@ -2224,6 +2242,21 @@ function KoboBluetooth:addToMainMenu(menu_items)
                             if self.plugin then
                                 self.plugin.settings.swap_page_turn_when_inverted =
                                     not self.plugin.settings.swap_page_turn_when_inverted
+                                self.plugin:saveSettings()
+                            end
+                        end,
+                    },
+                    {
+                        text = _("Type with Bluetooth keyboards"),
+                        help_text = _(
+                            "Let a Bluetooth keyboard type into text fields, such as the text editor and search, the way a USB keyboard does. Needs KOReader's External keyboard plugin, which is on by default (Tools → More tools → Plugin management). A change applies the next time the keyboard connects."
+                        ),
+                        checked_func = function()
+                            return self:isKeyboardTypingEnabled()
+                        end,
+                        callback = function()
+                            if self.plugin then
+                                self.plugin.settings.type_with_keyboards = not self:isKeyboardTypingEnabled()
                                 self.plugin:saveSettings()
                             end
                         end,

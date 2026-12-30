@@ -2,7 +2,8 @@
 
 The Kobo plugin provides Bluetooth management for compatible Kobo devices. You can enable/disable
 Bluetooth, scan for nearby devices, pair and connect to devices, and manage paired devices from
-KOReader.
+KOReader. Page-turn remotes and keyboards both work: buttons and keys can be mapped to KOReader
+actions, and a keyboard types into KOReader's text fields.
 
 ## Supported devices
 
@@ -47,6 +48,26 @@ If an action you need is missing, you can contribute by adding it to this file f
 pattern as existing actions. See the plugin development documentation for details.
 
 For more details, see [key-bindings](../settings/bluetooth-settings/key-bindings.md).
+
+## Typing with a keyboard
+
+A connected Bluetooth keyboard types into KOReader's text fields, such as the text editor (Tools →
+More tools → Text editor), search and notes, the way a USB keyboard does:
+
+1. Pair and connect the keyboard from the Bluetooth menu.
+2. Wait for the "Keyboard connected" pop-up, about a second after the connection.
+3. Open a text field and type.
+
+Shift gives the US-layout symbols, and arrows, Home, End, Backspace, Delete, Enter and Tab work in
+the text. When the keyboard disconnects, a "Keyboard disconnected" pop-up shows, and it types again
+after it reconnects.
+
+This needs KOReader's External keyboard plugin, which is on by default. To keep a keyboard for key
+bindings only, turn off "Type with Bluetooth keyboards" in the Bluetooth settings. A key that has a
+key binding both runs its action and types its character.
+
+Tested with a NuPhy Air96 V2 on a Kobo Libra 2. For how it works, see
+[Type with Bluetooth keyboards](../settings/bluetooth-settings/type-with-keyboards.md).
 
 ## Touch-screen style remotes
 

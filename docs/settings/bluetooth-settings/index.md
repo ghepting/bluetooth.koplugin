@@ -18,4 +18,6 @@ for Bluetooth remotes and keyboards.
   devices connect
 - **[Swap Page-Turn Buttons When Inverted](./swap-page-turn-when-inverted.md)**: Reverse the
   page-turn buttons of a remote while the screen is rotated 180°
+- **[Type with Bluetooth Keyboards](./type-with-keyboards.md)**: Type into KOReader's text fields
+  with a Bluetooth keyboard
 - **[Menu Navigation](./menu.md)**: How to access Bluetooth settings and menu hierarchy reference
